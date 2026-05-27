@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>WAVELENGTH — Playlist</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Syne:wght@400;600;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e0b08;--surface:#161210;--card:#1c1815;--border:#2a2420;
+  --amber:#e8a045;--amber-dim:#a06820;--cream:#f5ead8;--muted:#6b5e52;
+  --red:#e05555;--green:#5ecf8a;
+  --ff-display:'Playfair Display',serif;--ff-head:'Syne',sans-serif;--ff-body:'DM Sans',sans-serif;
+}
+body{background:var(--bg);color:var(--cream);font-family:var(--ff-body);min-height:100vh;overflow-x:hidden}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:999;opacity:0.35}
+.app{display:grid;grid-template-columns:1fr 340px;min-height:100vh}
+.main{padding:3rem 2.5rem;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:2.5rem}
+.brand{display:flex;align-items:baseline;gap:0.75rem}
+.brand-name{font-family:var(--ff-head);font-size:0.7rem;font-weight:800;letter-spacing:0.3em;text-transform:uppercase;color:var(--amber)}
+.brand-dot{width:6px;height:6px;border-radius:50%;background:var(--amber);margin-bottom:2px}
+
+/* Upload Zone */
+.upload-zone{
+  border:2px dashed var(--border);border-radius:6px;
+  padding:2rem;text-align:center;cursor:pointer;
+  transition:border-color 0.2s,background 0.2s;position:relative;
+}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--amber);background:rgba(232,160,69,0.04)}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-icon{font-size:2rem;margin-bottom:0.75rem}
+.upload-title{font-family:var(--ff-head);font-size:0.75rem;font-weight:800;letter-spacing:0.15em;text-transform:uppercase;color:var(--cream);margin-bottom:0.3rem}
+.upload-sub{font-size:0.65rem;color:var(--muted);letter-spacing:0.05em}
+.upload-formats{font-size:0.6rem;color:var(--amber-dim);margin-top:0.5rem;letter-spacing:0.08em}
+
+/* Now Playing */
+.now-playing{position:relative;padding:2rem;background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden;display:none}
+.now-playing.show{display:block}
+.now-playing::before{content:'NOW PLAYING';position:absolute;top:1rem;right:1rem;font-family:var(--ff-head);font-size:0.55rem;letter-spacing:0.2em;color:var(--amber-dim)}
+.np-art{width:72px;height:72px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:2rem;margin-bottom:1.25rem;box-shadow:0 8px 32px rgba(0,0,0,0.5);flex-shrink:0;background:#2a1f16;overflow:hidden}
+.np-art img{width:100%;height:100%;object-fit:cover}
+.np-info{margin-bottom:1.5rem}
+.np-title{font-family:var(--ff-display);font-size:1.8rem;line-height:1.1;margin-bottom:0.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.np-artist{font-size:0.78rem;color:var(--muted);letter-spacing:0.05em}
+.np-album{font-size:0.68rem;color:var(--amber-dim);letter-spacing:0.08em;margin-top:0.15rem;font-style:italic}
+.progress-area{margin-bottom:1.25rem}
+.progress-bar-wrap{height:3px;background:var(--border);border-radius:2px;cursor:pointer;margin-bottom:0.5rem;position:relative}
+.progress-fill{height:100%;background:var(--amber);border-radius:2px;width:0%;pointer-events:none}
+.times{display:flex;justify-content:space-between;font-size:0.62rem;color:var(--muted);letter-spacing:0.05em}
+.controls{display:flex;align-items:center;gap:1.25rem}
+.ctrl-btn{background:none;border:none;color:var(--muted);cursor:pointer;padding:0.4rem;border-radius:3px;transition:color 0.2s,transform 0.15s;font-size:1rem;display:flex;align-items:center;justify-content:center}
+.ctrl-btn:hover{color:var(--cream);transform:scale(1.1)}
+.ctrl-btn.active{color:var(--amber)}
+.play-btn{width:46px;height:46px;border-radius:50%;background:var(--amber);color:#000;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.1rem;transition:transform 0.15s,background 0.2s;box-shadow:0 4px 16px rgba(232,160,69,0.3);flex-shrink:0}
+.play-btn:hover{background:#f0b055;transform:scale(1.06)}
+.play-btn:active{transform:scale(0.97)}
+.vol-wrap{display:flex;align-items:center;gap:0.5rem;margin-left:auto}
+.vol-slider{-webkit-appearance:none;width:70px;height:3px;background:var(--border);border-radius:2px;outline:none;cursor:pointer}
+.vol-slider::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:var(--amber);cursor:pointer}
+
+.section-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:1rem}
+.section-title{font-family:var(--ff-head);font-size:0.65rem;font-weight:800;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted)}
+.section-count{font-size:0.6rem;color:var(--amber-dim);letter-spacing:0.1em}
+
+/* Song list */
+.song-list{display:flex;flex-direction:column;gap:2px}
+.song-row{display:grid;grid-template-columns:32px 44px 1fr auto auto;align-items:center;gap:0.85rem;padding:0.6rem 0.75rem;border-radius:4px;cursor:pointer;transition:background 0.15s;border:1px solid transparent}
+.song-row:hover{background:var(--card);border-color:var(--border)}
+.song-row.active{background:var(--card);border-color:var(--amber-dim)}
+.song-num{font-family:var(--ff-head);font-size:0.65rem;color:var(--muted);text-align:center;letter-spacing:0.05em}
+.song-row.active .song-num{color:var(--amber)}
+.song-art{width:36px;height:36px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;background:#2a1f16;overflow:hidden}
+.song-art img{width:100%;height:100%;object-fit:cover}
+.song-info{min-width:0}
+.song-name{font-size:0.82rem;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:0.15rem}
+.song-row.active .song-name{color:var(--amber)}
+.song-artist{font-size:0.65rem;color:var(--muted);letter-spacing:0.03em}
+.song-dur{font-size:0.65rem;color:var(--muted);letter-spacing:0.05em;white-space:nowrap}
+.fav-btn{background:none;border:none;cursor:pointer;font-size:0.85rem;padding:0.2rem;opacity:0.4;transition:opacity 0.2s,transform 0.15s;color:var(--red)}
+.fav-btn:hover{opacity:1;transform:scale(1.2)}
+.fav-btn.faved{opacity:1}
+.eq{display:flex;align-items:flex-end;gap:2px;height:14px;width:16px}
+.eq span{width:3px;background:var(--amber);border-radius:1px;animation:eq-bar 0.8s ease-in-out infinite alternate}
+.eq span:nth-child(1){height:4px;animation-delay:0s}
+.eq span:nth-child(2){height:10px;animation-delay:0.2s}
+.eq span:nth-child(3){height:7px;animation-delay:0.1s}
+@keyframes eq-bar{from{transform:scaleY(0.3)}to{transform:scaleY(1)}}
+.eq.paused span{animation-play-state:paused}
+
+/* Sidebar */
+.sidebar{padding:2.5rem 1.75rem;display:flex;flex-direction:column;gap:2rem;overflow-y:auto}
+.vinyl-wrap{display:flex;justify-content:center;margin-bottom:0.5rem}
+.vinyl{width:140px;height:140px;border-radius:50%;background:conic-gradient(from 0deg,#1a1410,#2a1f16,#1a1410,#2a1f16,#1a1410);position:relative;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 40px rgba(0,0,0,0.6);animation:spin 4s linear infinite;animation-play-state:paused}
+.vinyl.spinning{animation-play-state:running}
+.vinyl::before{content:'';position:absolute;inset:16px;border-radius:50%;background:radial-gradient(circle,#2a1f16 30%,#1a1410 70%)}
+.vinyl-label{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--amber);z-index:1;display:flex;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:inset 0 2px 4px rgba(0,0,0,0.3);overflow:hidden}
+.vinyl-label img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.stats-row{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:0.85rem}
+.stat-val{font-family:var(--ff-display);font-size:1.5rem;color:var(--amber);line-height:1}
+.stat-label{font-size:0.58rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-top:0.25rem}
+.fav-list{display:flex;flex-direction:column;gap:0.5rem}
+.fav-item{display:flex;align-items:center;gap:0.75rem;padding:0.6rem 0.75rem;background:var(--card);border:1px solid var(--border);border-radius:4px;cursor:pointer;transition:border-color 0.15s}
+.fav-item:hover{border-color:var(--amber-dim)}
+.fav-thumb{width:32px;height:32px;border-radius:3px;background:#2a1f16;display:flex;align-items:center;justify-content:center;font-size:1rem;overflow:hidden;flex-shrink:0}
+.fav-thumb img{width:100%;height:100%;object-fit:cover}
+.fav-info{flex:1;min-width:0}
+.fav-name{font-size:0.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fav-artist{font-size:0.6rem;color:var(--muted)}
+.fav-heart{color:var(--red);font-size:0.75rem}
+.empty-favs{text-align:center;padding:2rem 1rem;font-size:0.7rem;color:var(--muted);letter-spacing:0.05em;border:1px dashed var(--border);border-radius:4px}
+.empty-list{text-align:center;padding:3rem 1rem;font-size:0.7rem;color:var(--muted);letter-spacing:0.05em}
+
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+@media(max-width:720px){
+  .app{grid-template-columns:1fr}
+  .sidebar{border-top:1px solid var(--border)}
+  .vinyl-wrap{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <span class="brand-name">Wavelength</span>
+    </div>
+
+    <!-- Upload Zone -->
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" accept="audio/*" multiple/>
+      <div class="upload-icon">🎵</div>
+      <div class="upload-title">Drop your music here</div>
+      <div class="upload-sub">or click to browse files</div>
+      <div class="upload-formats">MP3 · WAV · FLAC · AAC · OGG · M4A</div>
+    </div>
+
+    <!-- Now Playing -->
+    <div class="now-playing" id="nowPlaying">
+      <div class="np-art" id="npArt">🎵</div>
+      <div class="np-info">
+        <div class="np-title" id="npTitle">—</div>
+        <div class="np-artist" id="npArtist">—</div>
+        <div class="np-album" id="npAlbum"></div>
+      </div>
+      <div class="progress-area">
+        <div class="progress-bar-wrap" id="progressWrap">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="times">
+          <span id="timeElapsed">0:00</span>
+          <span id="timeDur">0:00</span>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="ctrl-btn" id="shuffleBtn" title="Shuffle" onclick="toggleShuffle()">⇄</button>
+        <button class="ctrl-btn" onclick="prevTrack()" title="Previous">⏮</button>
+        <button class="play-btn" id="playBtn" onclick="togglePlay()">▶</button>
+        <button class="ctrl-btn" onclick="nextTrack()" title="Next">⏭</button>
+        <button class="ctrl-btn" id="repeatBtn" title="Repeat" onclick="toggleRepeat()">↻</button>
+        <div class="vol-wrap">
+          <span style="font-size:0.75rem;color:var(--muted)">🔈</span>
+          <input type="range" class="vol-slider" id="volSlider" min="0" max="100" value="75"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Track List -->
+    <div>
+      <div class="section-header">
+        <span class="section-title">All Tracks</span>
+        <span class="section-count" id="trackCount">0 songs</span>
+      </div>
+      <div class="song-list" id="songList">
+        <div class="empty-list">Load songs using the upload area above</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="vinyl-wrap">
+      <div class="vinyl" id="vinyl">
+        <div class="vinyl-label" id="vinylLabel">🎵</div>
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-val" id="statTracks">0</div>
+        <div class="stat-label">Tracks</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statFavs">0</div>
+        <div class="stat-label">Favourites</div>
+      </div>
+    </div>
+    <div>
+      <div class="section-header"><span class="section-title">Favourites</span><span class="section-count" id="favCount">0</span></div>
+      <div id="favList"><div class="empty-favs">♡ Heart a track to save it here</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden audio element -->
+<audio id="audioPlayer"></audio>
+
+<script>
+// Try to load jsmediatags for ID3 tag reading
+const script = document.createElement('script');
+script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js';
+document.head.appendChild(script);
+
+let songs    = [];
+let current  = null;
+let shuffle  = false;
+let repeat   = false;
+let favorites= new Set();
+const audio  = document.getElementById('audioPlayer');
+
+const fmt = s => {
+  if(isNaN(s)||s===Infinity) return '0:00';
+  return `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+};
+
+const EMOJIS = ['🎵','🎸','🎹','🎺','🎻','🥁','🎷','🎤','🎧','🎼'];
+const COLORS = ['#e8a045','#e05555','#7b68ee','#5ecf8a','#5bb8f5','#f5d76e','#f0a17a','#c97af5'];
+
+// ── File Input ──
+document.getElementById('fileInput').addEventListener('change', e => handleFiles(e.target.files));
+
+// ── Drag & Drop ──
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+zone.addEventListener('drop', e => {
+  e.preventDefault(); zone.classList.remove('drag');
+  handleFiles(e.dataTransfer.files);
+});
+
+function handleFiles(files) {
+  const audioFiles = Array.from(files).filter(f => f.type.startsWith('audio/') || /\.(mp3|wav|flac|aac|ogg|m4a)$/i.test(f.name));
+  if (!audioFiles.length) return;
+
+  audioFiles.forEach((file, idx) => {
+    const id  = Date.now() + idx;
+    const url = URL.createObjectURL(file);
+    const name= file.name.replace(/\.[^.]+$/, '');
+    const color = COLORS[songs.length % COLORS.length];
+    const emoji = EMOJIS[songs.length % EMOJIS.length];
+
+    const song = { id, url, file, title: name, artist: 'Unknown Artist', album: '', dur: 0, emoji, color, art: null };
+    songs.push(song);
+
+    // Get duration
+    const tmp = new Audio();
+    tmp.src = url;
+    tmp.addEventListener('loadedmetadata', () => {
+      song.dur = tmp.duration;
+      renderList();
+    });
+
+    // Try reading ID3 tags
+    if (typeof jsmediatags !== 'undefined') {
+      jsmediatags.read(file, {
+        onSuccess(tag) {
+          const t = tag.tags;
+          if (t.title)  song.title  = t.title;
+          if (t.artist) song.artist = t.artist;
+          if (t.album)  song.album  = t.album;
+          if (t.picture) {
+            const { data, format } = t.picture;
+            const bytes = new Uint8Array(data);
+            const blob  = new Blob([bytes], { type: format });
+            song.art    = URL.createObjectURL(blob);
+          }
+          renderList();
+          if (current === id) updateNowPlaying(song);
+        },
+        onError() {}
+      });
+    }
+  });
+
+  renderList();
+  document.getElementById('statTracks').textContent = songs.length;
+}
+
+function artHTML(song, size='emoji') {
+  if (song.art) return `<img src="${song.art}" alt="art"/>`;
+  return size === 'emoji' ? song.emoji : song.emoji;
+}
+
+function renderList() {
+  const ul = document.getElementById('songList');
+  document.getElementById('trackCount').textContent = songs.length + ' song' + (songs.length !== 1 ? 's' : '');
+  document.getElementById('statTracks').textContent = songs.length;
+
+  if (!songs.length) {
+    ul.innerHTML = '<div class="empty-list">Load songs using the upload area above</div>';
+    return;
+  }
+
+  ul.innerHTML = songs.map((s, i) => `
+    <div class="song-row ${current === s.id ? 'active' : ''}" onclick="selectTrack(${s.id})">
+      <div class="song-num">
+        ${current === s.id && !audio.paused
+          ? `<div class="eq"><span></span><span></span><span></span></div>`
+          : String(i + 1).padStart(2, '0')}
+      </div>
+      <div class="song-art" style="${!s.art ? 'background:'+s.color+'22' : ''}">${artHTML(s)}</div>
+      <div class="song-info">
+        <div class="song-name">${s.title}</div>
+        <div class="song-artist">${s.artist}</div>
+      </div>
+      <div class="song-dur">${fmt(s.dur)}</div>
+      <button class="fav-btn ${favorites.has(s.id) ? 'faved' : ''}"
+        onclick="event.stopPropagation();toggleFav(${s.id})">
+        ${favorites.has(s.id) ? '♥' : '♡'}
+      </button>
+    </div>
+  `).join('');
+}
+
+function updateNowPlaying(s) {
+  document.getElementById('nowPlaying').classList.add('show');
+  document.getElementById('npTitle').textContent  = s.title;
+  document.getElementById('npArtist').textContent = s.artist;
+  document.getElementById('npAlbum').textContent  = s.album || '';
+  const npArt = document.getElementById('npArt');
+  npArt.innerHTML = s.art ? `<img src="${s.art}" alt="art"/>` : s.emoji;
+  npArt.style.background = s.art ? 'transparent' : s.color + '33';
+
+  const vl = document.getElementById('vinylLabel');
+  vl.innerHTML = s.art ? `<img src="${s.art}" alt="art"/>` : s.emoji;
+}
+
+function selectTrack(id) {
+  current = id;
+  const s = songs.find(x => x.id === id);
+  audio.src = s.url;
+  audio.play();
+  updateNowPlaying(s);
+  document.getElementById('vinyl').classList.add('spinning');
+  document.getElementById('playBtn').textContent = '⏸';
+  renderList();
+}
+
+function togglePlay() {
+  if (!current && songs.length) { selectTrack(songs[0].id); return; }
+  if (!current) return;
+  if (audio.paused) {
+    audio.play();
+    document.getElementById('vinyl').classList.add('spinning');
+    document.getElementById('playBtn').textContent = '⏸';
+  } else {
+    audio.pause();
+    document.getElementById('vinyl').classList.remove('spinning');
+    document.getElementById('playBtn').textContent = '▶';
+  }
+  renderList();
+}
+
+function nextTrack() {
+  if (!songs.length) return;
+  const ids = songs.map(s => s.id);
+  let next;
+  if (shuffle) next = ids[Math.floor(Math.random() * ids.length)];
+  else { const i = ids.indexOf(current); next = ids[(i + 1) % ids.length]; }
+  selectTrack(next);
+}
+
+function prevTrack() {
+  if (!songs.length) return;
+  if (audio.currentTime > 3) { audio.currentTime = 0; return; }
+  const ids = songs.map(s => s.id);
+  const i   = ids.indexOf(current);
+  selectTrack(ids[(i - 1 + ids.length) % ids.length]);
+}
+
+function toggleShuffle() {
+  shuffle = !shuffle;
+  document.getElementById('shuffleBtn').classList.toggle('active', shuffle);
+}
+
+function toggleRepeat() {
+  repeat = !repeat;
+  audio.loop = repeat;
+  document.getElementById('repeatBtn').classList.toggle('active', repeat);
+}
+
+function toggleFav(id) {
+  favorites.has(id) ? favorites.delete(id) : favorites.add(id);
+  renderList(); renderFavs();
+}
+
+function renderFavs() {
+  const favSongs = songs.filter(s => favorites.has(s.id));
+  document.getElementById('favCount').textContent = favSongs.length;
+  document.getElementById('statFavs').textContent = favSongs.length;
+  document.getElementById('favList').innerHTML = favSongs.length
+    ? favSongs.map(s => `
+        <div class="fav-item" onclick="selectTrack(${s.id})">
+          <div class="fav-thumb" style="${!s.art ? 'background:'+s.color+'22' : ''}">${artHTML(s)}</div>
+          <div class="fav-info">
+            <div class="fav-name">${s.title}</div>
+            <div class="fav-artist">${s.artist}</div>
+          </div>
+          <span class="fav-heart">♥</span>
+        </div>`).join('')
+    : '<div class="empty-favs">♡ Heart a track to save it here</div>';
+}
+
+// Audio events
+audio.addEventListener('timeupdate', () => {
+  if (!audio.duration) return;
+  const pct = (audio.currentTime / audio.duration) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('timeElapsed').textContent  = fmt(audio.currentTime);
+  document.getElementById('timeDur').textContent      = fmt(audio.duration);
+});
+
+audio.addEventListener('ended', () => {
+  if (!repeat) nextTrack();
+});
+
+audio.addEventListener('pause', () => {
+  document.getElementById('playBtn').textContent = '▶';
+  document.getElementById('vinyl').classList.remove('spinning');
+  renderList();
+});
+
+audio.addEventListener('play', () => {
+  document.getElementById('playBtn').textContent = '⏸';
+  document.getElementById('vinyl').classList.add('spinning');
+  renderList();
+});
+
+// Progress bar seek
+document.getElementById('progressWrap').addEventListener('click', e => {
+  if (!audio.duration) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
+});
+
+// Volume
+document.getElementById('volSlider').addEventListener('input', e => {
+  audio.volume = e.target.value / 100;
+});
+</script>
+</body>
+</html>
